@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { getTemplateById, getQuestionsForTemplate } from "~/data/templates";
 import { generateJournal } from "~/server-fns/generate";
+import { trackEvent } from "~/lib/analytics";
 import type { QuestionnaireAnswer } from "~/types";
 
 interface QuestionnaireSearch {
@@ -33,6 +34,11 @@ function QuestionnairePage() {
   const totalSteps = Math.ceil(allQuestions.length / QUESTIONS_PER_STEP);
   const isLastStep = currentStep === totalSteps - 1;
   const isReviewStep = currentStep === totalSteps;
+
+  // Analytics: questionnaire started (fires once per template chosen)
+  useEffect(() => {
+    trackEvent("questionnaire_start", { template_id: templateId });
+  }, [templateId]);
 
   const currentQuestions = allQuestions.slice(
     currentStep * QUESTIONS_PER_STEP,
@@ -80,6 +86,7 @@ function QuestionnairePage() {
     try {
       const res = await generateJournal({ data: { templateId, answers: answerList } });
       if (res.success && res.journalId) {
+        trackEvent("questionnaire_completed", { template_id: templateId });
         navigate({ to: "/journal", search: { id: res.journalId } });
       } else {
         setSubmitError("Something went wrong generating your journal. Please try again.");

@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { templates } from "~/data/templates";
+import { trackEvent } from "~/lib/analytics";
 
 export const Route = createFileRoute("/templates")({
   component: TemplatesPage,
@@ -35,6 +36,12 @@ function TemplatesPage() {
               <Link
                 to="/questionnaire"
                 search={{ template: t.id }}
+                onClick={() =>
+                  trackEvent("select_template", {
+                    template_id: t.id,
+                    template_name: t.name,
+                  })
+                }
                 className="mt-6 block rounded-full bg-indigo-600 px-6 py-2.5 text-center text-sm font-semibold text-white transition-colors hover:bg-indigo-700"
               >
                 Choose

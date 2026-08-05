@@ -4,10 +4,15 @@ import {
   Scripts,
   createRootRoute,
   Link,
+  useRouter,
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { useEffect } from "react";
 
 import appCss from "~/styles/app.css?url";
+import { trackPageview } from "~/lib/analytics";
+
+const GA_MEASUREMENT_ID: string | undefined = import.meta.env.GA_MEASUREMENT_ID;
 
 export const Route = createRootRoute({
   head: () => ({
@@ -22,6 +27,23 @@ export const Route = createRootRoute({
       },
     ],
     links: [{ rel: "stylesheet", href: appCss }],
+    // Google Analytics (gtag.js) — only injected when GA_MEASUREMENT_ID is set.
+    // send_page_view: false because page views are tracked client-side on every
+    // route change (including the first) via the RootComponent effect below.
+    scripts: GA_MEASUREMENT_ID
+      ? [
+          {
+            src: `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`,
+            async: true,
+          },
+          {
+            children: `window.dataLayer = window.dataLayer || [];
+function gtag() { dataLayer.push(arguments); }
+gtag('js', new Date());
+gtag('config', '${GA_MEASUREMENT_ID}', { send_page_view: false });`,
+          },
+        ]
+      : [],
   }),
   notFoundComponent: () => (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
@@ -36,6 +58,18 @@ export const Route = createRootRoute({
 });
 
 function RootComponent() {
+  // Track pageviews on every route change. Client-only (effects never run
+  // during SSR): fire once on mount for the initial page, then on every
+  // navigation the router resolves. The helper dedupes the same-URL case.
+  const router = useRouter();
+
+  useEffect(() => {
+    trackPageview();
+    return router.subscribe("onResolved", () => {
+      trackPageview();
+    });
+  }, [router]);
+
   return (
     <RootDocument>
       <Header />

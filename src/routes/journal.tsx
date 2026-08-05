@@ -4,6 +4,7 @@ import { getJournalById } from "~/server-fns/get-journal";
 import { downloadPdf } from "~/server-fns/download-pdf";
 import { createCheckout } from "~/server-fns/checkout";
 import { verifyPayment } from "~/server-fns/verify-payment";
+import { trackEvent } from "~/lib/analytics";
 import type { JournalContent } from "~/types";
 
 interface JournalSearch {
@@ -87,8 +88,10 @@ function JournalPage() {
   }, [payment, session_id, id]);
 
   const handleDownload = async () => {
+    trackEvent("download_click", { journal_id: id, paid });
     if (!paid) {
       // Trigger checkout flow — redirect to Stripe
+      trackEvent("begin_checkout", { plan: "one-time", source: "journal_download" });
       setCheckingPayment(true);
       try {
         const res = await createCheckout({

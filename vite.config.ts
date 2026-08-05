@@ -5,6 +5,9 @@ import { defineConfig } from "vite";
 import tsConfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig({
+  // Expose GA_MEASUREMENT_ID (and any other GA_* vars) to client code via
+  // import.meta.env, in addition to the default VITE_ prefix.
+  envPrefix: ["VITE_", "GA_"],
   server: {
     port: 3000,
     host: true,

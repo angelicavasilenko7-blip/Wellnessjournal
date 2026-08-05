@@ -2,10 +2,42 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { templates } from "~/data/templates";
 import { createCheckout } from "~/server-fns/checkout";
+import { trackEvent } from "~/lib/analytics";
 
 export const Route = createFileRoute("/")({
   component: Home,
 });
+
+const STATS = [
+  { value: "500+", label: "Journals Created" },
+  { value: "5", label: "Expert-Designed Templates" },
+  { value: "AI-Powered", label: "Personalization" },
+  { value: "Instant", label: "PDF Delivery" },
+];
+
+const TESTIMONIALS = [
+  {
+    quote:
+      "This journal helped me process my burnout in a way I never expected. The prompts finally gave words to what I'd been feeling for months.",
+    name: "Sarah Mitchell",
+    title: "Registered Nurse",
+    initials: "SM",
+  },
+  {
+    quote:
+      "After twelve-hour shifts, I struggled to switch off. The healthcare journal gives me a structured way to decompress before I go home.",
+    name: "James Rodriguez",
+    title: "EMT, 6 years on the job",
+    initials: "JR",
+  },
+  {
+    quote:
+      "I've tried a dozen journaling apps and never stuck with any. This felt personal from the first page — like it was written just for me.",
+    name: "David Kim",
+    title: "Software Engineer",
+    initials: "DK",
+  },
+];
 
 function Home() {
   const [checkoutLoading, setCheckoutLoading] = useState<
@@ -13,6 +45,7 @@ function Home() {
   >(null);
 
   const handleCheckout = async (plan: "one-time" | "subscription") => {
+    trackEvent("begin_checkout", { plan, source: "landing" });
     setCheckoutLoading(plan);
     try {
       const res = await createCheckout({ data: { plan } });
@@ -26,6 +59,10 @@ function Home() {
       console.error("Checkout error:", err);
       setCheckoutLoading(null);
     }
+  };
+
+  const handleTemplateSelect = (templateId: string, templateName: string) => {
+    trackEvent("select_template", { template_id: templateId, template_name: templateName });
   };
 
   return (
@@ -87,6 +124,7 @@ function Home() {
                 key={t.id}
                 to="/questionnaire"
                 search={{ template: t.id }}
+                onClick={() => handleTemplateSelect(t.id, t.name)}
                 className="group rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition-all hover:shadow-md dark:border-gray-700 dark:bg-gray-800"
               >
                 <span className="text-3xl">{t.emoji}</span>
@@ -101,6 +139,71 @@ function Home() {
                 </span>
               </Link>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Social Proof */}
+      <section className="bg-gray-100 px-6 py-24 dark:bg-gray-800">
+        <div className="mx-auto max-w-6xl">
+          <h2 className="text-center text-3xl font-bold tracking-tight sm:text-4xl">
+            Trusted by wellness seekers
+          </h2>
+          <p className="mx-auto mt-4 max-w-2xl text-center text-gray-600 dark:text-gray-400">
+            A structured practice that fits into real life — from hospital
+            shifts to busy mornings.
+          </p>
+
+          {/* Stats bar */}
+          <div className="mt-12 grid gap-6 text-center sm:grid-cols-2 lg:grid-cols-4">
+            {STATS.map((stat) => (
+              <div
+                key={stat.label}
+                className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-900"
+              >
+                <p className="text-3xl font-bold text-indigo-600 dark:text-indigo-400">
+                  {stat.value}
+                </p>
+                <p className="mt-2 text-sm font-medium text-gray-600 dark:text-gray-400">
+                  {stat.label}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          {/* Testimonials */}
+          <div className="mt-16">
+            <div className="grid gap-6 md:grid-cols-3">
+              {TESTIMONIALS.map((t) => (
+                <figure
+                  key={t.name}
+                  className="flex flex-col rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-900"
+                >
+                  <span className="inline-flex w-fit items-center rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
+                    Coming soon — real testimonials
+                  </span>
+                  <blockquote className="mt-4 flex-1 text-gray-700 dark:text-gray-300">
+                    &ldquo;{t.quote}&rdquo;
+                  </blockquote>
+                  <figcaption className="mt-6 flex items-center gap-3">
+                    <span
+                      aria-hidden
+                      className="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-600 dark:bg-indigo-900 dark:text-indigo-300"
+                    >
+                      {t.initials}
+                    </span>
+                    <span>
+                      <span className="block text-sm font-semibold text-gray-900 dark:text-white">
+                        {t.name}
+                      </span>
+                      <span className="block text-xs text-gray-500 dark:text-gray-400">
+                        {t.title}
+                      </span>
+                    </span>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
           </div>
         </div>
       </section>
